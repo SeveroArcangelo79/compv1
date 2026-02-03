@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1.0">
+    <title>Verio - Procesos Dinámicos (Compresión Descendente)</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            --cream-light: #FDF8F3;
+            --cream: #F5EDE4;
+            --cream-dark: #E8DDD0;
+            --sage-light: #C5D4C0;
+            --sage: #9BB08F;
+            --sage-dark: #7A9A6D;
+            --terracotta-light: #D4847C;
+            --terracotta: #B85C50;
+            --terracotta-dark: #8B3A30;
+            --wood-light: #D4B896;
+            --wood: #A67B5B;
+            --wood-dark: #6B4423;
+            --text-primary: #2C2420;
+            --text-secondary: #5C544D;
+            --text-muted: #8A817A;
+            --border: #D4C8BC;
+            --shadow-sm: 0 1px 3px rgba(44, 36, 32, 0.08);
+            --shadow-md: 0 4px 12px rgba(44, 36, 32, 0.12);
+            --shadow-lg: 0 8px 24px rgba(44, 36, 32, 0.16);
+            --radius-sm: 6px;
+            --radius-md: 10px;
+            --radius-lg: 16px
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box
+        }
+
+        body {
+            font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: var(--cream-light);
+            color: var(--text-primary);
+            line-height: 1.5;
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column
+        }
+
+        .app-container {
+            display: grid;
+            grid-template-columns: 380px 1fr;
+            flex: 1;
+            height: 100%;
+            overflow: hidden
+        }
+
+        .main-header {
+            background: linear-gradient(135deg, var(--terracotta) 0%, var(--terracotta-dark) 100%);
+            padding: 14px 24px;
+            box-shadow: var(--shadow-md);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 10
+        }
+
+        .main-header h1 {
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--cream-light);
+            display: flex;
+            align-items: center;
+            gap: 10px
+        }
+
+        .main-header .subtitle {
+            font-size: 12px;
+            font-weight: 500;
+            opacity: 0.9;
+            color: var(--cream-dark)
+        }
+
+        .control-panel {
+            background: var(--cream);
+            border-right: 1px solid var(--border);
+            padding: 24px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 20px
+        }
+
+        .panel-section {
+            background: white;
+            border-radius: var(--radius-md);
+            padding: 16px;
+            box-shadow: var(--shadow-sm);
+            border: 1px solid var(--border)
+        }
+
+        .panel-section-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 12px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid var(--cream-dark)
+        }
+
+        .panel-section-header h3 {
+            font-size: 13px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--terracotta)
+        }
+
+        .control-row {
+            margin-bottom: 16px
+        }
+
+        .control-row:last-child {
+            margin-bottom: 0
+        }
+
+        .label-group {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 6px
+        }
+
+        .label-group label {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-secondary)
+        }
+
+        .input-with-unit {
+            display: flex;
+            align-items: center;
+            gap: 4px
+        }
+
+        .input-with-unit input[type="number"] {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+            width: 70px;
+            padding: 3px 6px;
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            background: var(--cream-light);
+            color: var(--terracotta);
+            text-align: right;
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s
+        }
+
+        .input-with-unit input[type="number"]:focus {
+            border-color: var(--terracotta);
+            box-shadow: 0 0 0 2px rgba(184, 92, 80, 0.15)
+        }
+
+        .input-with-unit input[type="number"]::-webkit-inner-spin-button,
+        .input-with-unit input[type="number"]::-webkit-outer-spin-button {
+            opacity: 1;
+            height: 20px
+        }
+
+        .input-with-unit .unit {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            color: var(--text-muted);
+            min-width: 28px
+        }
+
+        input[type="range"] {
+            -webkit-appearance: none;
+            width: 100%;
+            height: 6px;
+            background: var(--border);
+            border-radius: 3px;
+            outline: none;
+            cursor: pointer
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 16px;
+            height: 16px;
+            background: var(--terracotta);
+            border: 2px solid white;
+            border-radius: 50%;
+            cursor: pointer;
+            box-shadow: var(--shadow-sm);
+            transition: transform 0.1s
+        }
+
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.1);
+            background: var(--terracotta-dark)
+        }
+
+        .visual-panel {
+            padding: 24px;
+            background-color: var(--cream-light);
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            overflow-y: auto
+        }
+
+        .visualizer-card {
+            background: white;
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--border);
+            padding: 4px;
+            box-shadow: var(--shadow-md);
+            position: relative;
+            height: 350px
+        }
+
+        .canvas-container {
+            width: 100%;
+            height: 100%;
+            background-color: var(--cream-light);
+            border-radius: calc(var(--radius-lg) - 4px);
+            position: relative;
+            overflow: hidden
+        }
+
+        canvas {
+            width: 100%;
+            height: 100%;
+            display: block
+        }
+
+        #playhead {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 2px;
+            height: 100%;
+            background-color: var(--wood-dark);
+            pointer-events: none;
+            z-index: 5;
+            transition: none
+        }
+
+        .meter-gr {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            width: 16px;
+            height: 200px;
+            background: var(--cream-dark);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-start;
+            z-index: 6
+        }
+
+        .meter-fill {
+            width: 100%;
+            height: 0%;
+            background: linear-gradient(to bottom, var(--terracotta-light), var(--terracotta-dark));
+            transition: height 0.05s linear
+        }
+
+        .meter-legend {
+            position: absolute;
+            right: 32px;
+            top: 10px;
+            font-family: 'JetBrains Mono';
+            font-size: 10px;
+            color: var(--text-muted);
+            text-align: right;
+            z-index: 6
+        }
+
+        .gain-indicator {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background: rgba(255, 255, 255, 0.9);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 6px 10px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            color: var(--text-secondary);
+            z-index: 6
+        }
+
+        .gain-indicator strong {
+            color: var(--terracotta)
+        }
+
+        .transport-bar {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            background: white;
+            padding: 16px;
+            border-radius: var(--radius-md);
+            border: 1px solid var(--border);
+            box-shadow: var(--shadow-sm)
+        }
+
+        .btn {
+            font-family: 'DM Sans', sans-serif;
+            font-weight: 600;
+            border: none;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            height: 38px
+        }
+
+        .btn-upload {
+            background: var(--cream-light);
+            border: 1px solid var(--border);
+            color: var(--text-primary);
+            padding: 0 16px;
+            font-size: 12px
+        }
+
+        .btn-upload:hover {
+            background: white;
+            border-color: var(--terracotta);
+            color: var(--terracotta)
+        }
+
+        .btn-play {
+            padding: 0 24px;
+            background: linear-gradient(135deg, var(--sage) 0%, var(--sage-dark) 100%);
+            color: white;
+            font-size: 14px;
+            flex-grow: 1;
+            box-shadow: var(--shadow-sm)
+        }
+
+        .btn-play:hover:not(:disabled) {
+            transform: translateY(-1px);
+            box-shadow: var(--shadow-md)
+        }
+
+        .btn-play:disabled {
+            background: var(--border);
+            cursor: not-allowed;
+            transform: none
+        }
+
+        .btn-stop {
+            padding: 0 18px;
+            background: var(--terracotta-light);
+            color: white
+        }
+
+        .btn-loop {
+            padding: 0 12px;
+            background: var(--cream-light);
+            border: 1px solid var(--border);
+            color: var(--text-muted)
+        }
+
+        .btn-loop.active {
+            background: var(--wood);
+            border-color: var(--wood-dark);
+            color: white
+        }
+
+        input[type="file"] {
+            display: none
+        }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px
+        }
+
+        .info-box {
+            background: linear-gradient(135deg, var(--cream-light) 0%, #fff 100%);
+            border-radius: var(--radius-md);
+            padding: 14px;
+            border: 1px solid var(--border);
+            color: var(--text-secondary);
+            font-size: 13px
+        }
+
+        .info-title {
+            color: var(--terracotta);
+            font-weight: 700;
+            font-size: 12px;
+            text-transform: uppercase;
+            margin-bottom: 6px;
+            display: flex;
+            align-items: center;
+            gap: 6px
+        }
+
+        @media (max-width:900px) {
+            .app-container {
+                grid-template-columns: 1fr;
+                overflow-y: auto
+            }
+
+            body {
+                overflow: auto
+            }
+
+            .control-panel {
+                order: 2;
+                border-right: none;
+                border-top: 1px solid var(--border)
+            }
+
+            .visual-panel {
+                order: 1
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <header class="main-header">
+        <h1><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M4 10V14" />
+                <path d="M8 6V18" />
+                <path d="M12 11V13" />
+                <path d="M16 4V20" />
+                <path d="M20 9V15" />
+            </svg>Verio <span style="font-weight:300;">| Procesos Dinámicos</span></h1><span class="subtitle">Compresión
+            Descendente</span>
+    </header>
+    <div class="app-container">
+        <aside class="control-panel">
+            <section class="panel-section">
+                <div class="panel-section-header">
+                    <h3>Ingreso de Señal</h3>
+                </div>
+                <div class="control-row">
+                    <div class="label-group"><label>Ganancia de Entrada (Input)</label>
+                        <div class="input-with-unit"><input type="number" id="num-inGain" min="-20" max="20" step="0.1"
+                                value="0"><span class="unit">dB</span></div>
+                    </div><input type="range" id="inGain" min="-20" max="20" step="0.1" value="0">
+                </div>
+            </section>
+            <section class="panel-section">
+                <div class="panel-section-header">
+                    <h3>Parámetros del Procesador</h3>
+                </div>
+                <div class="control-row">
+                    <div class="label-group"><label>Umbral (Threshold)</label>
+                        <div class="input-with-unit"><input type="number" id="num-threshold" min="-60" max="0"
+                                step="0.5" value="-20"><span class="unit">dB</span></div>
+                    </div><input type="range" id="threshold" min="-60" max="0" step="0.5" value="-20">
+                </div>
+                <div class="control-row">
+                    <div class="label-group"><label>Relación (Ratio)</label>
+                        <div class="input-with-unit"><input type="number" id="num-ratio" min="1" max="20" step="0.5"
+                                value="4"><span class="unit">: 1</span></div>
+                    </div><input type="range" id="ratio" min="1" max="20" step="0.5" value="4">
+                </div>
+                <div class="control-row">
+                    <div class="label-group"><label>Pendiente (Knee)</label>
+                        <div class="input-with-unit"><input type="number" id="num-knee" min="0" max="40" step="1"
+                                value="10"><span class="unit">dB</span></div>
+                    </div><input type="range" id="knee" min="0" max="40" step="1" value="10">
+                </div>
+                <div class="control-row">
+                    <div class="label-group"><label>Ataque (Attack)</label>
+                        <div class="input-with-unit"><input type="number" id="num-attack" min="1" max="500" step="1"
+                                value="15"><span class="unit">ms</span></div>
+                    </div><input type="range" id="attack" min="0.001" max="0.5" step="0.001" value="0.015">
+                </div>
+                <div class="control-row">
+                    <div class="label-group"><label>Relajación (Release)</label>
+                        <div class="input-with-unit"><input type="number" id="num-release" min="10" max="1500" step="10"
+                                value="200"><span class="unit">ms</span></div>
+                    </div><input type="range" id="release" min="0.01" max="1.5" step="0.01" value="0.2">
+                </div>
+            </section>
+            <section class="panel-section">
+                <div class="panel-section-header">
+                    <h3>Egreso de Señal</h3>
+                </div>
+                <div class="control-row">
+                    <div class="label-group"><label>Ganancia de Salida (Output)</label>
+                        <div class="input-with-unit"><input type="number" id="num-makeup" min="0" max="24" step="0.1"
+                                value="0"><span class="unit">dB</span></div>
+                    </div><input type="range" id="makeup" min="0" max="24" step="0.1" value="0">
+                </div>
+                <div class="control-row">
+                    <div class="label-group"><label>Mezcla (Mix - Dry/Wet)</label>
+                        <div class="input-with-unit"><input type="number" id="num-mix" min="0" max="100" step="1"
+                                value="100"><span class="unit">%</span></div>
+                    </div><input type="range" id="mix" min="0" max="100" step="1" value="100">
+                </div>
+            </section>
+        </aside>
+        <main class="visual-panel">
+            <div class="visualizer-card">
+                <div class="canvas-container"><canvas id="waveformCanvas"></canvas>
+                    <div id="playhead"></div>
+                    <div class="gain-indicator">Nivel de Entrada: <strong id="gain-display">0.0 dB</strong> → <strong
+                            id="gain-linear">×1.00</strong></div>
+                </div>
+                <div class="meter-gr">
+                    <div id="gr-fill" class="meter-fill"></div>
+                </div>
+                <div class="meter-legend">
+                    <div>0 dB</div><br><br>
+                    <div>-10</div><br><br>
+                    <div>-20</div><br><br>
+                    <div style="color:var(--terracotta); font-weight:bold;">GR</div>
+                </div>
+            </div>
+            <div class="transport-bar"><label class="btn btn-upload">📂 CARGAR (Max 10s)<input type="file"
+                        id="fileInput" accept="audio/*"></label><button id="loopBtn" class="btn btn-loop"
+                    title="Bucle">🔁 Rep. Ciclica</button><button id="playBtn" class="btn btn-play" disabled>▶
+                    Reproducir</button><button id="stopBtn" class="btn btn-stop" disabled>⬛</button>
+                <div style="width:1px; height:24px; background:var(--border); margin:0 12px;"></div>
+                <div
+                    style="display:flex; flex-direction:column; gap:4px; font-size:11px; text-align:right; font-family:'DM Sans';">
+                    <span style="color:var(--text-muted)">ESTADO</span><span id="statusText"
+                        style="color:var(--text-primary); font-weight:700;">VACÍO</span></div>
+            </div>
+            <div class="info-grid">
+                <div class="info-box">
+                    <div class="info-title">💡 Umbral</div>
+                    <p>Las líneas discontinuas representan la posición del <strong>Umbral (Threshold)</strong>. En
+                        terminos simplificados, cuando la señal supera este valor, el dispositivo cambia la función de
+                        transferencia. Por debajo del Umbral la función de transferencia presenta Ganancia Unitaria (no
+                        hay atenuación), por encima el procesador migra a una nueva función de transferencia que
+                        responde a los parámetros establecidos por el operador.</p>
+                </div>
+                <div class="info-box">
+                    <div class="info-title">🎛️ Relación de Compresión y Reducción de Ganancia</div>
+                    <p>Observa el medidor "GR" a la derecha. La Reducción de Ganancia indica en dB la cantidad de
+                        atenuación aplicada a la señal. Descontando las constantes de tiempo, la ecuación (simplificada)
+                        que define el nivel de salida es la siguiente. Nivel de Salida (dB) = Umbral (dB) + (Entrada
+                        (dB) - Umbral (dB)) / Relación de Compresión</p>
+                </div>
+                <div class="info-box">
+                    <div class="info-title">⏳ Constantes de Tiempo - Ataque y Relajación</div>
+                    <p><strong>Epxlicación sobre las constantes de Tiempo.</strong>.</p>
+                </div>
+                <div class="info-box">
+                    <div class="info-title">📊 Ganancia de Entrada</div>
+                    <p><strong>Epxlicación sobre la Ganancia de Entrada.</strong></p>
+                </div>
+            </div>
+        </main>
+    </div>
+    <script>let audioCtx = null; let sourceNode = null; let decodedBuffer = null; let processorNode = null; let isPlaying = false; let isLooping = false; let startTime = 0; let animationId; let currentReductionDB = 0; let envFollower = 0; const canvas = document.getElementById('waveformCanvas'); const ctx = canvas.getContext('2d'); const playhead = document.getElementById('playhead'); const grFill = document.getElementById('gr-fill'); const statusEl = document.getElementById('statusText'); const loopBtn = document.getElementById('loopBtn'); const playBtn = document.getElementById('playBtn'); const gainDisplay = document.getElementById('gain-display'); const gainLinear = document.getElementById('gain-linear'); const MAX_SECONDS = 10; const G = e => parseFloat(document.getElementById(e).value); window.addEventListener('load', () => { setupControls(); resizeCanvas() }); window.addEventListener('resize', resizeCanvas); function setupControls() { bindControlWithNumber('inGain', 'num-inGain', { unit: 'dB', callback: () => { drawWaveform(decodedBuffer); updateGainIndicator() } }); bindControlWithNumber('threshold', 'num-threshold', { unit: 'dB', callback: () => { drawWaveform(decodedBuffer) } }); bindControlWithNumber('ratio', 'num-ratio', { unit: ':1' }); bindControlWithNumber('knee', 'num-knee', { unit: 'dB' }); bindControlWithNumber('attack', 'num-attack', { unit: 'ms', isTime: true }); bindControlWithNumber('release', 'num-release', { unit: 'ms', isTime: true }); bindControlWithNumber('makeup', 'num-makeup', { unit: 'dB' }); bindControlWithNumber('mix', 'num-mix', { unit: '%' }); document.getElementById('fileInput').addEventListener('change', handleFileUpload); playBtn.addEventListener('click', togglePlay); document.getElementById('stopBtn').addEventListener('click', stopAudio); loopBtn.addEventListener('click', () => { isLooping = !isLooping; if (isLooping) { loopBtn.classList.add('active'); if (sourceNode) sourceNode.loop = true } else { loopBtn.classList.remove('active'); if (sourceNode) sourceNode.loop = false } }); updateGainIndicator() } function bindControlWithNumber(e, t, n = {}) { const r = document.getElementById(e); const o = document.getElementById(t); const { isTime: i = false, callback: a } = n; r.addEventListener('input', e => { let t = parseFloat(e.target.value); if (i) o.value = Math.round(t * 1e3); else o.value = t; if (a) a() }); o.addEventListener('input', e => { let t = parseFloat(e.target.value); const n = parseFloat(o.min); const i = parseFloat(o.max); if (isNaN(t)) return; t = Math.max(n, Math.min(i, t)); if (r) r.value = i ? t / 1e3 : t; if (a) a() }); o.addEventListener('blur', e => { let t = parseFloat(e.target.value); const n = parseFloat(o.min); const l = parseFloat(o.max); if (isNaN(t)) { t = parseFloat(r.value); if (i) t *= 1e3 } t = Math.max(n, Math.min(l, t)); o.value = t }); o.addEventListener('keydown', e => { if (e.key === 'Enter') o.blur() }) } function updateGainIndicator() { const e = G('inGain'); const t = Math.pow(10, e / 20); gainDisplay.textContent = `${e >= 0 ? '+' : ''}${e.toFixed(1)} dB`; gainLinear.textContent = `×${t.toFixed(2)}` } async function handleFileUpload(e) { const t = e.target.files[0]; if (!t) return; statusEl.innerText = "CARGANDO..."; if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext); try { const e = await t.arrayBuffer(); const n = await audioCtx.decodeAudioData(e); let r = Math.min(n.duration, MAX_SECONDS); decodedBuffer = audioCtx.createBuffer(n.numberOfChannels, audioCtx.sampleRate * r, audioCtx.sampleRate); for (let e = 0; e < n.numberOfChannels; e++) { let t = n.getChannelData(e); let r = decodedBuffer.getChannelData(e); r.set(t.subarray(0, r.length)) } drawWaveform(decodedBuffer); statusEl.innerText = `LISTO (${r.toFixed(1)}s)`; playBtn.disabled = false; document.getElementById('stopBtn').disabled = false } catch (e) { statusEl.innerText = "ERROR"; console.error(e) } } function togglePlay() { if (!audioCtx) return; if (audioCtx.state === 'suspended') audioCtx.resume(); if (isPlaying) { stopAudio(); return } sourceNode = audioCtx.createBufferSource(); sourceNode.buffer = decodedBuffer; sourceNode.loop = isLooping; processorNode = audioCtx.createScriptProcessor(4096, 1, 1); envFollower = 0; currentReductionDB = 0; processorNode.onaudioprocess = processAudio; sourceNode.connect(processorNode); processorNode.connect(audioCtx.destination); sourceNode.start(0); startTime = audioCtx.currentTime; isPlaying = true; statusEl.innerText = "REPRODUCIENDO"; playBtn.innerText = "REINICIAR"; animate(); sourceNode.onended = () => { if (!isLooping && isPlaying) { let e = audioCtx.currentTime - startTime; if (e >= decodedBuffer.duration) stopAudio() } } } function processAudio(e) { const t = e.inputBuffer.getChannelData(0); const n = e.outputBuffer.getChannelData(0); const r = Math.pow(10, G('inGain') / 20); const o = G('threshold'); const i = G('ratio'); const a = G('knee'); const l = G('attack'); const u = G('release'); const c = Math.pow(10, G('makeup') / 20); const d = G('mix') / 100; const s = audioCtx.sampleRate; const f = Math.exp(-1 / (s * l)); const m = Math.exp(-1 / (s * u)); let h = currentReductionDB; for (let e = 0; e < t.length; e++) { const l = t[e] * r; const u = Math.abs(l) + 1e-6; const s = 20 * Math.log10(u); let p = s; if (2 * (s - o) < -a) p = s; else if (2 * Math.abs(s - o) <= a) p = s + (1 / i - 1) * Math.pow(s - o + a / 2, 2) / (2 * a); else p = o + (s - o) / i; const g = p - s; if (g < h) envFollower = f * envFollower + (1 - f) * g; else envFollower = m * envFollower + (1 - m) * g; h = g; const E = envFollower; const v = l * Math.pow(10, E / 20) * c; n[e] = v * d + l * (1 - d) } currentReductionDB = envFollower } function stopAudio() { if (sourceNode) { try { sourceNode.stop() } catch (e) { } sourceNode.disconnect() } if (processorNode) { processorNode.disconnect(); processorNode.onaudioprocess = null } isPlaying = false; statusEl.innerText = "DETENIDO"; playBtn.innerText = "▶ REPRODUCIR"; cancelAnimationFrame(animationId); playhead.style.left = '0%'; grFill.style.height = '0%'; currentReductionDB = 0 } function animate() { if (!isPlaying) return; let e = audioCtx.currentTime - startTime; let t = isLooping ? (e % decodedBuffer.duration) : e; const n = (t / decodedBuffer.duration) * 100; if (n <= 100) playhead.style.left = `${n}%`; let r = Math.abs(currentReductionDB) * 5; if (r > 100) r = 100; grFill.style.height = `${r}%`; animationId = requestAnimationFrame(animate) } function resizeCanvas() { canvas.width = canvas.parentElement.offsetWidth; canvas.height = canvas.parentElement.offsetHeight; if (decodedBuffer) drawWaveform(decodedBuffer) } function drawWaveform(e) { if (!e) return; const t = canvas.width; const n = canvas.height; const r = e.getChannelData(0); const o = Math.ceil(r.length / t); const i = n / 2; const a = G('inGain'); const l = Math.pow(10, a / 20); ctx.clearRect(0, 0, t, n); ctx.strokeStyle = '#D4C8BC'; ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(t, i); ctx.stroke(); ctx.fillStyle = '#B85C50'; for (let e = 0; e < t; e++) { let n = 1; let a = -1; for (let i = 0; i < o; i++) { const c = (e * o) + i; if (c >= r.length) break; const d = r[c]; if (d < n) n = d; if (d > a) a = d } n *= l; a *= l; n = Math.max(-1, Math.min(1, n)); a = Math.max(-1, Math.min(1, a)); const u = (1 - a) * i; const c = Math.max(1, (a - n) * i); ctx.fillRect(e, u, 1, c) } if (l > 1) { let e = false; for (let t = 0; t < r.length; t += Math.floor(r.length / 1e3)) { if (Math.abs(r[t] * l) > 1) { e = true; break } } if (e) { ctx.fillStyle = 'rgba(184, 92, 80, 0.15)'; ctx.fillRect(0, 0, t, 5); ctx.fillRect(0, n - 5, t, 5); ctx.fillStyle = '#8B3A30'; ctx.font = "bold 10px JetBrains Mono"; ctx.fillText("⚠ CLIPPING", t - 75, 14) } } const u = G('threshold'); const c = Math.pow(10, u / 20); const d = i - (c * i); const s = i + (c * i); ctx.beginPath(); ctx.strokeStyle = '#7A9A6D'; ctx.lineWidth = 2; ctx.setLineDash([5, 5]); ctx.moveTo(0, d); ctx.lineTo(t, d); ctx.moveTo(0, s); ctx.lineTo(t, s); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = '#7A9A6D'; ctx.font = "10px JetBrains Mono"; ctx.fillText(`UMBRAL ${u.toFixed(1)} dB`, 5, d - 4) }</script>
+</body>
+
+</html>
